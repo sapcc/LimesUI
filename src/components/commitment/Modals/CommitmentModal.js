@@ -2,7 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React from "react";
-import { Message, DataGrid, DataGridRow, DataGridCell, Stack, Checkbox } from "@cloudoperators/juno-ui-components";
+import {
+  Message,
+  DataGrid,
+  DataGridRow,
+  DataGridCell,
+  Stack,
+  Checkbox,
+  Icon,
+} from "@cloudoperators/juno-ui-components";
 import BaseModal from "./BaseComponents/BaseModal";
 import BaseFooter from "./BaseComponents/BaseFooter";
 import CommitmentCalendar from "../CommitmentCalendar";
@@ -13,6 +21,12 @@ import { checkForReasonablySizedCommitment, REASON } from "../../../lib/commitme
 import { formatTimeISO8160 } from "../../../lib/utils";
 
 const label = "font-semibold";
+const autoAcknowledgeWarningStorageKey = "autoAcknowledgeCommitmentSizeWarnings";
+const showWarningOptionsAfterSeconds = 5;
+
+function getAutoAcknowledgeWarnings() {
+  return typeof window !== "undefined" && window.localStorage.getItem(autoAcknowledgeWarningStorageKey) === "true";
+}
 
 export function getWarningText(warningReason, warningSource, warningComparisonValue, warningBase) {
   const warningText = {
@@ -50,8 +64,27 @@ const CommitmentModal = (props) => {
   const [selectedDate, setSelectedDate] = React.useState(startDate);
   const formattedDate = formatTimeISO8160(moment(selectedDate).unix());
   const notifyOnConfirm = React.useRef(false);
-  const [warningAcknowledged, setWarningAcknowledged] = React.useState(false);
+  const [autoAcknowledgeWarnings, setAutoAcknowledgeWarnings] = React.useState(getAutoAcknowledgeWarnings);
+  const [warningAcknowledged, setWarningAcknowledged] = React.useState(getAutoAcknowledgeWarnings);
   const [acknowledgementError, setAcknowledgementError] = React.useState(false);
+  const [showAdvancedWarningOptions, setShowAdvancedWarningOptions] = React.useState(false);
+  const [secondsUntilOptions, setSecondsUntilOptions] = React.useState(showWarningOptionsAfterSeconds);
+  const [autoAcknowledgeOptionAvailable, setAutoAcknowledgeOptionAvailable] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!showAdvancedWarningOptions || autoAcknowledgeOptionAvailable) return;
+
+    if (secondsUntilOptions === 0) {
+      setAutoAcknowledgeOptionAvailable(true);
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setSecondsUntilOptions((seconds) => seconds - 1);
+    }, 1000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [showAdvancedWarningOptions, autoAcknowledgeOptionAvailable, secondsUntilOptions]);
 
   const {
     reason: warningReason,
@@ -95,9 +128,21 @@ const CommitmentModal = (props) => {
   }
 
   function checkWarningAcknowledgement() {
-    const acknowledged = !warningReason || warningAcknowledged;
+    const acknowledged = !warningReason || warningAcknowledged || autoAcknowledgeWarnings;
     setAcknowledgementError(!acknowledged);
     return acknowledged;
+  }
+
+  function toggleAutoAcknowledgeWarnings(enable) {
+    if (enable) {
+      window.localStorage.setItem(autoAcknowledgeWarningStorageKey, "true");
+    } else {
+      window.localStorage.removeItem(autoAcknowledgeWarningStorageKey);
+    }
+
+    setAutoAcknowledgeWarnings(enable);
+    setWarningAcknowledged(enable);
+    setAcknowledgementError(false);
   }
 
   function handleCalendarClick() {
@@ -142,13 +187,48 @@ const CommitmentModal = (props) => {
               <span>{warningText}</span>
               <Checkbox
                 data-testid="commitmentWarningAcknowledgeCheckbox"
-                checked={warningAcknowledged}
+                checked={warningAcknowledged || autoAcknowledgeWarnings}
+                disabled={autoAcknowledgeWarnings}
                 onChange={() => {
                   setWarningAcknowledged((acknowledged) => !acknowledged);
                   setAcknowledgementError(false);
                 }}
                 label="I understand and want to proceed"
               />
+              <div className="mt-2 text-sm">
+                <button
+                  data-testid="advancedWarningOptions"
+                  type="button"
+                  className="hover:underline"
+                  aria-expanded={showAdvancedWarningOptions}
+                  onClick={() => {
+                    setShowAdvancedWarningOptions(!showAdvancedWarningOptions);
+                    setSecondsUntilOptions(showWarningOptionsAfterSeconds);
+                    setAutoAcknowledgeOptionAvailable(false);
+                  }}
+                >
+                  <Stack alignment="center">
+                    {showAdvancedWarningOptions ? "Collapse" : `Expand `}
+                    <Icon size="18" icon={showAdvancedWarningOptions ? "expandMore" : "chevronRight"} />
+                  </Stack>
+                </button>
+                {showAdvancedWarningOptions && (
+                  <div className="mt-1">
+                    {autoAcknowledgeOptionAvailable ? (
+                      <Checkbox
+                        data-testid="autoAcknowledgeWarningsCheckbox"
+                        checked={autoAcknowledgeWarnings}
+                        onChange={() => toggleAutoAcknowledgeWarnings(!autoAcknowledgeWarnings)}
+                        label="Automatically acknowledge size warnings on this browser"
+                      />
+                    ) : (
+                      <span data-testid="advancedWarningOptionAvailability">
+                        Advanced options available in {secondsUntilOptions}…
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
             </Stack>
           </Message>
         )}
