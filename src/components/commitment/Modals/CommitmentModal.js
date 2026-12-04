@@ -32,10 +32,10 @@ function getAutoAcknowledgeWarnings() {
 
 function getRecentCommitmentWarningViews(now = Date.now()) {
   const storedViews = window.localStorage.getItem(commitmentWarningViewsStorageKey);
-  let warningViews = [];
 
+  let warningViews;
   try {
-    warningViews = storedViews ? JSON.parse(storedViews) : [];
+    warningViews = JSON.parse(storedViews);
   } catch {
     warningViews = [];
   }
@@ -43,7 +43,7 @@ function getRecentCommitmentWarningViews(now = Date.now()) {
   if (!Array.isArray(warningViews)) warningViews = [];
 
   const recentWarningViews = warningViews.filter(
-    (timestamp) => Number.isFinite(timestamp) && timestamp > now - commitmentWarningViewWindowMs && timestamp <= now
+    (timestamp) => Number.isInteger(timestamp) && timestamp > now - commitmentWarningViewWindowMs && timestamp <= now
   );
   return recentWarningViews.slice(-commitmentWarningViewThreshold);
 }

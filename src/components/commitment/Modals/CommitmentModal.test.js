@@ -348,7 +348,7 @@ describe("test commitment creation modal", () => {
     const successTimestamp = recordedViews[2];
     expect(recordedViews).toHaveLength(3);
     expect(recordedViews.slice(0, 2)).toEqual(priorWarningViews);
-    expect(Number.isFinite(successTimestamp)).toBe(true);
+    expect(Number.isInteger(successTimestamp)).toBe(true);
 
     // The next successful commitment should keep only the latest three timestamps.
     thirdView.unmount();
@@ -362,7 +362,7 @@ describe("test commitment creation modal", () => {
       expect(latestWarningViews).toHaveLength(3);
       expect(latestWarningViews[0]).toBe(priorWarningViews[1]);
       expect(latestWarningViews[1]).toBe(successTimestamp);
-      expect(Number.isFinite(latestWarningViews[2])).toBe(true);
+      expect(Number.isInteger(latestWarningViews[2])).toBe(true);
     });
     fireEvent.click(screen.getByTestId("advancedWarningOptions"));
     const autoAcknowledgeCheckbox = screen.getByTestId("autoAcknowledgeWarningsCheckbox");
