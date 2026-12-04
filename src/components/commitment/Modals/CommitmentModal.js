@@ -22,10 +22,39 @@ import { formatTimeISO8160 } from "../../../lib/utils";
 
 const label = "font-semibold";
 const autoAcknowledgeWarningStorageKey = "autoAcknowledgeCommitmentSizeWarnings";
-const showWarningOptionsAfterSeconds = 5;
+const commitmentWarningViewsStorageKey = "commitmentSizeWarningViews";
+const commitmentWarningViewThreshold = 3;
+const commitmentWarningViewWindowMs = moment.duration(48, "hours").asMilliseconds();
 
 function getAutoAcknowledgeWarnings() {
   return typeof window !== "undefined" && window.localStorage.getItem(autoAcknowledgeWarningStorageKey) === "true";
+}
+
+function getRecentCommitmentWarningViews(now = Date.now()) {
+  const storedViews = window.localStorage.getItem(commitmentWarningViewsStorageKey);
+  let warningViews = [];
+
+  try {
+    warningViews = storedViews ? JSON.parse(storedViews) : [];
+  } catch {
+    warningViews = [];
+  }
+
+  if (!Array.isArray(warningViews)) warningViews = [];
+
+  const recentWarningViews = warningViews.filter(
+    (timestamp) => Number.isFinite(timestamp) && timestamp > now - commitmentWarningViewWindowMs && timestamp <= now
+  );
+  return recentWarningViews.slice(-commitmentWarningViewThreshold);
+}
+
+function recordCommitmentWarningView(now = Date.now()) {
+  const recentWarningViews = getRecentCommitmentWarningViews(now);
+  recentWarningViews.push(now);
+  const latestWarningViews = recentWarningViews.slice(-commitmentWarningViewThreshold);
+  window.localStorage.setItem(commitmentWarningViewsStorageKey, JSON.stringify(latestWarningViews));
+
+  return latestWarningViews.length >= commitmentWarningViewThreshold;
 }
 
 export function getWarningText(warningReason, warningSource, warningComparisonValue, warningBase) {
@@ -65,26 +94,12 @@ const CommitmentModal = (props) => {
   const formattedDate = formatTimeISO8160(moment(selectedDate).unix());
   const notifyOnConfirm = React.useRef(false);
   const [autoAcknowledgeWarnings, setAutoAcknowledgeWarnings] = React.useState(getAutoAcknowledgeWarnings);
-  const [warningAcknowledged, setWarningAcknowledged] = React.useState(getAutoAcknowledgeWarnings);
+  const [warningAcknowledged, setWarningAcknowledged] = React.useState(false);
   const [acknowledgementError, setAcknowledgementError] = React.useState(false);
   const [showAdvancedWarningOptions, setShowAdvancedWarningOptions] = React.useState(false);
-  const [secondsUntilOptions, setSecondsUntilOptions] = React.useState(showWarningOptionsAfterSeconds);
-  const [autoAcknowledgeOptionAvailable, setAutoAcknowledgeOptionAvailable] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!showAdvancedWarningOptions || autoAcknowledgeOptionAvailable) return;
-
-    if (secondsUntilOptions === 0) {
-      setAutoAcknowledgeOptionAvailable(true);
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      setSecondsUntilOptions((seconds) => seconds - 1);
-    }, 1000);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [showAdvancedWarningOptions, autoAcknowledgeOptionAvailable, secondsUntilOptions]);
+  const [advancedWarningOptionsAvailable, setAdvancedWarningOptionsAvailable] = React.useState(
+    () => getAutoAcknowledgeWarnings() || getRecentCommitmentWarningViews().length >= commitmentWarningViewThreshold
+  );
 
   const {
     reason: warningReason,
@@ -95,6 +110,7 @@ const CommitmentModal = (props) => {
     () => checkForReasonablySizedCommitment(commitment.amount, resource, currentTab),
     [resource, currentTab, commitment]
   );
+
   const formattedWarningBaseValue = warningReason ? unit.format(warningBaseValue) : "";
   const fomattedWarningComparisonValue = warningReason ? unit.format(warningComparisonValue) : "";
   const warningText = getWarningText(
@@ -120,11 +136,18 @@ const CommitmentModal = (props) => {
     // Send the request with or without confirm_by field.
     // The API confirms commitments without confirm_by instantly.
     const sendConfirmBy = showCalendar;
+    let result;
     if (sendConfirmBy) {
-      return action(confirm_by, notifyOnConfirm.current);
+      result = await action(confirm_by, notifyOnConfirm.current);
     } else {
-      return action();
+      result = await action();
     }
+
+    if (warningReason) {
+      setAdvancedWarningOptionsAvailable(recordCommitmentWarningView());
+    }
+
+    return result;
   }
 
   function checkWarningAcknowledgement() {
@@ -196,37 +219,31 @@ const CommitmentModal = (props) => {
                 label="I understand and want to proceed"
               />
               <div className="mt-2 text-sm">
-                <button
-                  data-testid="advancedWarningOptions"
-                  type="button"
-                  className="hover:underline"
-                  aria-expanded={showAdvancedWarningOptions}
-                  onClick={() => {
-                    setShowAdvancedWarningOptions(!showAdvancedWarningOptions);
-                    setSecondsUntilOptions(showWarningOptionsAfterSeconds);
-                    setAutoAcknowledgeOptionAvailable(false);
-                  }}
-                >
-                  <Stack alignment="center">
-                    {showAdvancedWarningOptions ? "Collapse" : `Expand `}
-                    <Icon size="18" icon={showAdvancedWarningOptions ? "expandMore" : "chevronRight"} />
-                  </Stack>
-                </button>
-                {showAdvancedWarningOptions && (
-                  <div className="mt-1">
-                    {autoAcknowledgeOptionAvailable ? (
-                      <Checkbox
-                        data-testid="autoAcknowledgeWarningsCheckbox"
-                        checked={autoAcknowledgeWarnings}
-                        onChange={() => toggleAutoAcknowledgeWarnings(!autoAcknowledgeWarnings)}
-                        label="Automatically acknowledge size warnings on this browser"
-                      />
-                    ) : (
-                      <span data-testid="advancedWarningOptionAvailability">
-                        Advanced options available in {secondsUntilOptions}…
-                      </span>
+                {advancedWarningOptionsAvailable && (
+                  <>
+                    <button
+                      data-testid="advancedWarningOptions"
+                      type="button"
+                      className="hover:underline"
+                      aria-expanded={showAdvancedWarningOptions}
+                      onClick={() => setShowAdvancedWarningOptions(!showAdvancedWarningOptions)}
+                    >
+                      <Stack alignment="center">
+                        {showAdvancedWarningOptions ? "Collapse" : `Expand `}
+                        <Icon size="18" icon={showAdvancedWarningOptions ? "expandMore" : "chevronRight"} />
+                      </Stack>
+                    </button>
+                    {showAdvancedWarningOptions && (
+                      <div className="mt-1">
+                        <Checkbox
+                          data-testid="autoAcknowledgeWarningsCheckbox"
+                          checked={autoAcknowledgeWarnings}
+                          onChange={() => toggleAutoAcknowledgeWarnings(!autoAcknowledgeWarnings)}
+                          label="Automatically acknowledge size warnings on this browser"
+                        />
+                      </div>
                     )}
-                  </div>
+                  </>
                 )}
               </div>
             </Stack>

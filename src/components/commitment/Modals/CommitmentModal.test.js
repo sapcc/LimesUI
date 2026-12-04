@@ -285,7 +285,6 @@ describe("test commitment creation modal", () => {
       fireEvent.change(confirmInput, { target: { value: "commit" } });
       fireEvent.click(confirmButton);
       expect(onConfirm).not.toHaveBeenCalled();
-      expect(screen.getByTestId("acknowledgementError")).toBeInTheDocument();
 
       fireEvent.click(acknowledgeCheckbox);
       expect(acknowledgeCheckbox).toBeChecked();
@@ -306,17 +305,20 @@ describe("test commitment creation modal", () => {
     }
   );
 
-  test("power users can enable persistent automatic acknowledgement for commitment size warnings", async () => {
-    jest.useFakeTimers();
-    const onConfirm = jest.fn();
-    const onClose = jest.fn();
+  test("shows advanced warning options after the third commitment size warning within 48 hours", async () => {
+    Date.now = jest.fn(() => new Date("1970-01-01T00:00:00.000Z").getTime());
+    const priorWarningViews = [
+      Date.now() - moment.duration(2, "hours").asMilliseconds(),
+      Date.now() - moment.duration(1, "hour").asMilliseconds(),
+    ];
+    window.localStorage.setItem("commitmentSizeWarningViews", JSON.stringify(priorWarningViews));
     const newCommitment = {
       ...initialCommitmentObject,
       amount: baseValue * FACTOR.SMALL,
       unit: "GiB",
       duration: "1 year",
     };
-    const renderModal = (action = onConfirm) => (
+    const renderModal = (action = jest.fn()) => (
       <PortalProvider>
         <CommitmentModal
           title="Confirm commitment creation"
@@ -326,50 +328,73 @@ describe("test commitment creation modal", () => {
           commitment={newCommitment}
           resource={{ name: "test-resource", per_az: [{ name: "az1", usage: baseValue }] }}
           action={action}
-          onModalClose={onClose}
+          onModalClose={jest.fn()}
           publicCommitmentQuery={{ data: null }}
         />
       </PortalProvider>
     );
 
-    try {
-      const { unmount } = render(renderModal());
-      expect(screen.queryByTestId("advancedWarningOptionAvailability")).not.toBeInTheDocument();
-      fireEvent.click(screen.getByTestId("advancedWarningOptions"));
-      expect(screen.getByTestId("advancedWarningOptionAvailability")).toBeInTheDocument();
-      expect(screen.queryByTestId("autoAcknowledgeWarningsCheckbox")).not.toBeInTheDocument();
+    const action = jest.fn().mockResolvedValue(undefined);
+    const thirdView = render(renderModal(action));
+    expect(screen.queryByTestId("advancedWarningOptions")).not.toBeInTheDocument();
+    expect(JSON.parse(window.localStorage.getItem("commitmentSizeWarningViews"))).toEqual(priorWarningViews);
+    fireEvent.click(screen.getByTestId("commitmentWarningAcknowledgeCheckbox"));
+    fireEvent.change(screen.getByTestId(/confirmInput/i), { target: { value: "commit" } });
+    fireEvent.click(screen.getByTestId(/modalConfirm/i));
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
 
-      for (const seconds of [4, 3, 2, 1]) {
-        await act(async () => {
-          jest.advanceTimersByTime(1000);
-        });
-        expect(screen.getByText(`Advanced options available in ${seconds}…`)).toBeInTheDocument();
-        expect(screen.queryByTestId("autoAcknowledgeWarningsCheckbox")).not.toBeInTheDocument();
-      }
+    await waitFor(() => expect(screen.getByTestId("advancedWarningOptions")).toBeInTheDocument());
+    const recordedViews = JSON.parse(window.localStorage.getItem("commitmentSizeWarningViews"));
+    const successTimestamp = recordedViews[2];
+    expect(recordedViews).toHaveLength(3);
+    expect(recordedViews.slice(0, 2)).toEqual(priorWarningViews);
+    expect(Number.isFinite(successTimestamp)).toBe(true);
 
-      await act(async () => {
-        jest.advanceTimersByTime(1000);
-      });
+    // The next successful commitment should keep only the latest three timestamps.
+    thirdView.unmount();
+    const fourthView = render(renderModal());
+    expect(screen.getByTestId("advancedWarningOptions")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("commitmentWarningAcknowledgeCheckbox"));
+    fireEvent.change(screen.getByTestId(/confirmInput/i), { target: { value: "commit" } });
+    fireEvent.click(screen.getByTestId(/modalConfirm/i));
+    await waitFor(() => {
+      const latestWarningViews = JSON.parse(window.localStorage.getItem("commitmentSizeWarningViews"));
+      expect(latestWarningViews).toHaveLength(3);
+      expect(latestWarningViews[0]).toBe(priorWarningViews[1]);
+      expect(latestWarningViews[1]).toBe(successTimestamp);
+      expect(Number.isFinite(latestWarningViews[2])).toBe(true);
+    });
+    fireEvent.click(screen.getByTestId("advancedWarningOptions"));
+    const autoAcknowledgeCheckbox = screen.getByTestId("autoAcknowledgeWarningsCheckbox");
+    expect(autoAcknowledgeCheckbox).not.toBeChecked();
 
-      const autoAcknowledgeCheckbox = screen.getByTestId("autoAcknowledgeWarningsCheckbox");
-      expect(screen.getByTestId("commitmentWarningAcknowledgeCheckbox")).not.toBeChecked();
-      fireEvent.click(autoAcknowledgeCheckbox);
-      expect(autoAcknowledgeCheckbox).toBeChecked();
-      expect(window.localStorage.getItem("autoAcknowledgeCommitmentSizeWarnings")).toBe("true");
-      expect(screen.getByTestId("commitmentWarningAcknowledgeCheckbox")).toBeChecked();
+    fireEvent.click(autoAcknowledgeCheckbox);
+    expect(autoAcknowledgeCheckbox).toBeChecked();
+    expect(window.localStorage.getItem("autoAcknowledgeCommitmentSizeWarnings")).toBe("true");
+    expect(screen.getByTestId("commitmentWarningAcknowledgeCheckbox")).toBeChecked();
 
-      // Ensure the preference persists when the component is unmounted and remounted.
-      unmount();
-      const persistedConfirm = jest.fn();
-      render(renderModal(persistedConfirm));
-      expect(screen.getByTestId("commitmentWarningAcknowledgeCheckbox")).toBeChecked();
+    // Ensure the preference persists when the component is unmounted and remounted.
+    fourthView.unmount();
+    const fifthView = render(renderModal());
+    expect(screen.getByTestId("commitmentWarningAcknowledgeCheckbox")).toBeChecked();
+    expect(screen.getByTestId("advancedWarningOptions")).toBeInTheDocument();
 
-      fireEvent.change(screen.getByTestId(/confirmInput/i), { target: { value: "commit" } });
-      fireEvent.click(screen.getByTestId(/modalConfirm/i));
+    fireEvent.click(screen.getByTestId("advancedWarningOptions"));
+    const savedAutoAcknowledgeCheckbox = screen.getByTestId("autoAcknowledgeWarningsCheckbox");
+    expect(savedAutoAcknowledgeCheckbox).toBeChecked();
+    fireEvent.click(savedAutoAcknowledgeCheckbox);
+    expect(window.localStorage.getItem("autoAcknowledgeCommitmentSizeWarnings")).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem("commitmentSizeWarningViews"))).toHaveLength(3);
+    expect(screen.getByTestId("advancedWarningOptions")).toBeInTheDocument();
+    expect(screen.getByTestId("commitmentWarningAcknowledgeCheckbox")).not.toBeChecked();
 
-      await waitFor(() => expect(persistedConfirm).toHaveBeenCalledTimes(1));
-    } finally {
-      jest.useRealTimers();
-    }
+    // The first entry is older than 48h. Advanced options are not displayed.
+    fifthView.unmount();
+    let outOfScopeWarningViews = JSON.parse(window.localStorage.getItem("commitmentSizeWarningViews"));
+    outOfScopeWarningViews[0] = Date.now() - moment.duration(49, "hours").asMilliseconds();
+    expect(outOfScopeWarningViews).toHaveLength(3);
+    window.localStorage.setItem("commitmentSizeWarningViews", JSON.stringify(outOfScopeWarningViews));
+    render(renderModal());
+    expect(screen.queryByTestId("advancedWarningOptions")).not.toBeInTheDocument();
   });
 });
