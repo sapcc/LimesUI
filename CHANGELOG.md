@@ -1,5 +1,11 @@
 # @sapcc/limes-ui
 
+## 1.21.6
+
+### Patch Changes
+
+- 4219066: Commitment size warnings: Add auto acknowledgement option
+
 ## 1.21.5
 
 ### Patch Changes
