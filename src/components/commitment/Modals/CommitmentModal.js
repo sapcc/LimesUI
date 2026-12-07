@@ -49,12 +49,15 @@ function getRecentCommitmentWarningViews(now = Date.now()) {
 }
 
 function recordCommitmentWarningView(now = Date.now()) {
-  const recentWarningViews = getRecentCommitmentWarningViews(now);
-  recentWarningViews.push(now);
-  const latestWarningViews = recentWarningViews.slice(-commitmentWarningViewThreshold);
-  window.localStorage.setItem(commitmentWarningViewsStorageKey, JSON.stringify(latestWarningViews));
-
-  return latestWarningViews.length >= commitmentWarningViewThreshold;
+  try {
+    const recentWarningViews = getRecentCommitmentWarningViews(now);
+    recentWarningViews.push(now);
+    const latestWarningViews = recentWarningViews.slice(-commitmentWarningViewThreshold);
+    window.localStorage.setItem(commitmentWarningViewsStorageKey, JSON.stringify(latestWarningViews));
+    return latestWarningViews.length >= commitmentWarningViewThreshold;
+  } catch {
+    return false;
+  }
 }
 
 export function getWarningText(warningReason, warningSource, warningComparisonValue, warningBase) {
