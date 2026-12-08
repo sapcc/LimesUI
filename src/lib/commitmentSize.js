@@ -15,6 +15,7 @@ export const REASON = {
 
 export const SOURCE = {
   USAGE: "current usage",
+  REMAINING_PAYG_USAGE: "remaining PAYG usage",
   COMMITMENTS: "existing commitments",
   QUOTA: "available quota",
 };
@@ -35,6 +36,7 @@ export function checkForReasonablySizedCommitment(amount, resource, azName) {
     return checkSizeBoundaries(amount, currentUsage, SOURCE.USAGE, {
       largeComparisonAmount: resultingCommitmentSum,
       smallBaseValue: smallUsageComparisonValue,
+      smallSource: currentCommitmentSum > 0 && uncoveredUsage > 0 ? SOURCE.REMAINING_PAYG_USAGE : SOURCE.USAGE,
     });
   }
 
@@ -54,14 +56,14 @@ export function checkForReasonablySizedCommitment(amount, resource, azName) {
 }
 
 function checkSizeBoundaries(comparisonAmount, baseValue, source, options = {}) {
-  const { largeComparisonAmount = comparisonAmount, smallBaseValue = baseValue } = options;
+  const { largeComparisonAmount = comparisonAmount, smallBaseValue = baseValue, smallSource = source } = options;
 
   if (largeComparisonAmount >= baseValue * FACTOR.LARGE) {
     return createWarning(REASON.LARGE, source, largeComparisonAmount, baseValue);
   }
 
   if (comparisonAmount <= smallBaseValue * FACTOR.SMALL) {
-    return createWarning(REASON.SMALL, source, comparisonAmount, smallBaseValue);
+    return createWarning(REASON.SMALL, smallSource, comparisonAmount, smallBaseValue);
   }
   return {};
 }

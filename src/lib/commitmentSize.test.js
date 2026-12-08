@@ -85,7 +85,7 @@ describe("Commitment size", () => {
       allowedAmount = uncoveredUsage * FACTOR.SMALL + 1;
       expect(check(allowedAmount, resource)).toEqual({});
       expect(check(allowedAmount - 1, resource)).toEqual(
-        createWarning(REASON.SMALL, SOURCE.USAGE, allowedAmount - 1, uncoveredUsage)
+        createWarning(REASON.SMALL, SOURCE.REMAINING_PAYG_USAGE, allowedAmount - 1, uncoveredUsage)
       );
     });
 
