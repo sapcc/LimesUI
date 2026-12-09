@@ -1,5 +1,11 @@
 # @sapcc/limes-ui
 
+## 1.21.7
+
+### Patch Changes
+
+- 83979c7: Adjust check for reasonable commitment size: Small commitment check now checks against remaining PAYG usage instead of total usage
+
 ## 1.21.6
 
 ### Patch Changes
