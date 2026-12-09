@@ -15,6 +15,7 @@ export const REASON = {
 
 export const SOURCE = {
   USAGE: "current usage",
+  REMAINING_PAYG_USAGE: "remaining PAYG usage",
   COMMITMENTS: "existing commitments",
   QUOTA: "available quota",
 };
@@ -25,12 +26,18 @@ export function checkForReasonablySizedCommitment(amount, resource, azName) {
   const currentAZ = resource?.per_az?.find((az) => az.name === azName);
   const currentUsage = currentAZ?.usage ?? 0;
   const currentCommitmentSum = currentAZ?.commitmentSum ?? 0;
+  const uncoveredUsage = Math.max(currentUsage - currentCommitmentSum, 0);
+  const smallUsageComparisonValue = uncoveredUsage || currentUsage;
   const resultingCommitmentSum = currentCommitmentSum + amount;
 
   // Check the resulting commitment sum for being too large relative to the current usage.
   // Check the requested amount for being too small relative to the current usage.
   if (currentUsage > 0 || currentCommitmentSum > 0) {
-    return checkSizeBoundaries(amount, currentUsage, SOURCE.USAGE, { largeComparisonAmount: resultingCommitmentSum });
+    return checkSizeBoundaries(amount, currentUsage, SOURCE.USAGE, {
+      largeComparisonAmount: resultingCommitmentSum,
+      smallBaseValue: smallUsageComparisonValue,
+      smallSource: currentCommitmentSum > 0 && uncoveredUsage > 0 ? SOURCE.REMAINING_PAYG_USAGE : SOURCE.USAGE,
+    });
   }
 
   // Compare against resource-wide commitments when the selected AZ has no usage and no commitments.
@@ -49,14 +56,14 @@ export function checkForReasonablySizedCommitment(amount, resource, azName) {
 }
 
 function checkSizeBoundaries(comparisonAmount, baseValue, source, options = {}) {
-  const { largeComparisonAmount = comparisonAmount } = options;
+  const { largeComparisonAmount = comparisonAmount, smallBaseValue = baseValue, smallSource = source } = options;
 
   if (largeComparisonAmount >= baseValue * FACTOR.LARGE) {
     return createWarning(REASON.LARGE, source, largeComparisonAmount, baseValue);
   }
 
-  if (comparisonAmount <= baseValue * FACTOR.SMALL) {
-    return createWarning(REASON.SMALL, source, comparisonAmount, baseValue);
+  if (comparisonAmount <= smallBaseValue * FACTOR.SMALL) {
+    return createWarning(REASON.SMALL, smallSource, comparisonAmount, smallBaseValue);
   }
   return {};
 }
