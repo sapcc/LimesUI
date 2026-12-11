@@ -272,7 +272,7 @@ importers:
         version: 10.16.0(jiti@2.7.0)(supports-color@8.1.1)
       eslint-plugin-jest:
         specifier: ^29.0.0
-        version: 29.17.2(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))(jest@30.5.2(@types/node@26.1.1)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.8.2)
+        version: 29.17.4(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))(jest@30.5.2(@types/node@26.1.1)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.8.2)
       eslint-plugin-react:
         specifier: ^7.36.1
         version: 7.37.5(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))
@@ -2693,8 +2693,8 @@ packages:
     resolution: {integrity: sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==}
     engines: {node: '>=10'}
 
-  eslint-plugin-jest@29.17.2:
-    resolution: {integrity: sha512-PkDicB9njFXWby0rfpHSMGLkNf37c6EavIDUPNXVv1BGRLyr1nnea4jRc1EFOlUTZCW5iGzVGGHXb/siEf+QmQ==}
+  eslint-plugin-jest@29.17.4:
+    resolution: {integrity: sha512-YJvE+vVvAux1GrWY+vJUAeTBeuxpknYMBUDalrSn8FSzNsVof5lJeJqpT4IwTZu6fmC+DvSnOWKlZ3M/TWZ9iw==}
     engines: {node: ^20.12.0 || ^22.0.0 || >=24.0.0}
     peerDependencies:
       '@typescript-eslint/eslint-plugin': ^8.0.0
@@ -2932,6 +2932,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   global-dirs@3.0.1:
     resolution: {integrity: sha512-NBcGGFbBA9s1VzD41QXDG+3++t9Mn5t1FpLdhESY6oKY4gYTFpX4wO3sqGUa0Srjtbfj3szX0RnemmrVRUdULA==}
@@ -7341,7 +7342,7 @@ snapshots:
 
   escape-string-regexp@4.0.0: {}
 
-  eslint-plugin-jest@29.17.2(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))(jest@30.5.2(@types/node@26.1.1)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.8.2):
+  eslint-plugin-jest@29.17.4(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))(jest@30.5.2(@types/node@26.1.1)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.8.2):
     dependencies:
       '@typescript-eslint/utils': 8.68.0(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.8.2)
       eslint: 10.16.0(jiti@2.7.0)(supports-color@8.1.1)
