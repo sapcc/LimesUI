@@ -189,8 +189,8 @@ importers:
         specifier: ^10.0.0
         version: 10.2.0
       '@cloudoperators/juno-ui-components':
-        specifier: 9.12.0
-        version: 9.12.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+        specifier: 9.13.1
+        version: 9.13.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@cloudoperators/juno-url-state-provider':
         specifier: '*'
         version: 3.0.13
@@ -1086,8 +1086,8 @@ packages:
     resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
     engines: {node: '>= 20.12.0'}
 
-  '@cloudoperators/juno-ui-components@9.12.0':
-    resolution: {integrity: sha512-mCApY5M8OMEtJm0QDLUKBgGCUDJkVObT+ujYcrJPpmqFy4/3D611eSTszzgaZqn+pEsxdhzqdZq5AqTvpHbLFA==}
+  '@cloudoperators/juno-ui-components@9.13.1':
+    resolution: {integrity: sha512-kJb4WBVSp7sYjAw1lfpE+Yo45zemC6YKKegAuSBy8FDlKXPjZL/UBwKOlkFXymOOsI4i0DgNCmNp65rA1liWEA==}
     engines: {node: '>=20.19.0', pnpm: '>=11.25.0'}
     peerDependencies:
       react: ^19.1.0
@@ -5612,7 +5612,7 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 2.0.1
 
-  '@cloudoperators/juno-ui-components@9.12.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
+  '@cloudoperators/juno-ui-components@9.13.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.7(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
