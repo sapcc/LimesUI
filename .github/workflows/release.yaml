@@ -33,7 +33,7 @@ jobs:
 
       - name: Create Release Pull Request
         id: changesets
-        uses: changesets/action@v2.1.2
+        uses: changesets/action@v2.2.0
         with:
           # version defaults to: changeset version
           pr-title: "publish: automate Package Versioning with Changesets"
